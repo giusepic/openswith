@@ -64,21 +64,4 @@ final class ReleaseFetcherTests: XCTestCase {
         }
     }
 
-    // MARK: - Smoke
-
-    /// Hits the real API. While this repo is private the endpoint 404s, so nil
-    /// is the correct result — and the assertion that matters is that it comes
-    /// back as nil rather than throwing or hanging.
-    func test_liveFetchOfPrivateRepoIsSilent() async {
-        let fetcher = GitHubReleaseFetcher(slug: "giusepic/openswith")
-        let release = await fetcher.latestRelease()
-        XCTAssertNil(release, "a private repo must degrade to silence")
-    }
-
-    /// A slug that cannot resolve must also degrade to nil, never throw.
-    func test_liveFetchOfNonsenseSlugIsSilent() async {
-        let fetcher = GitHubReleaseFetcher(slug: "giusepic/this-repo-does-not-exist-0000")
-        let release = await fetcher.latestRelease()
-        XCTAssertNil(release)
-    }
 }

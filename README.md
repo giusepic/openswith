@@ -1,46 +1,72 @@
-# OpensWith
+<h1 align="center">
+  <img src="images/icons/openswith-256.png" width="160" height="160" alt="">
+  <br>
+  OpensWith
+</h1>
 
-> Audit which app opens what on your Mac.
+<p align="center">See and change which apps open files and links on your Mac.</p>
 
-A small native SwiftUI utility that lists every file extension and URL scheme registered on your system and tells you **which app opens which extension**.
+<p align="center">
+  <img src="https://img.shields.io/badge/platform-macOS%2013%2B-38587a" alt="Platform: macOS 13 or later">
+  <img src="https://img.shields.io/badge/swift-5.9-135f9c" alt="Swift 5.9">
+  <img src="https://img.shields.io/badge/version-1.0.1-38587a" alt="Version 1.0.1">
+  <a href="https://buymeacoffee.com/giusepic"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-Support-yellow?logo=buymeacoffee" alt="Support: Buy me a coffee"></a>
+</p>
 
-![Platform: macOS 13+](https://img.shields.io/badge/platform-macOS%2013%2B-blue)
-![Swift 5.9](https://img.shields.io/badge/swift-5.9-orange)
-![Version: 1.0.0](https://img.shields.io/badge/version-1.0.0-brightgreen)
-[![Donate to Save the Children](https://img.shields.io/badge/donate-Save%20the%20Children-e2231a)](https://www.savethechildren.net/)
+<p align="center">
+  <a href="#key-features">Key Features</a> ·
+  <a href="#install--first-use">Install &amp; First Use</a> ·
+  <a href="#how-it-works">How It Works</a> ·
+  <a href="#roadmap">Roadmap</a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#license">License</a>
+</p>
 
-![OpensWith screenshot](Screenshots/categories-light.png)
+<p align="center">
+  <img src="images/screenshots/categories-light.png" width="720" alt="OpensWith showing file categories, extensions, and their default apps.">
+</p>
 
-This app is free and open source, and will stay that way. If you find it useful, please consider [donating to Save the Children](https://www.savethechildren.net/).
+OpensWith is free and open source, and will stay that way. If you find it useful, consider [buying me a coffee](https://buymeacoffee.com/giusepic).
 
-## Download
+## Key Features
 
-Grab the latest `.zip` from the [Releases page](https://github.com/giusepic/openswith/releases).
+<table cellpadding="8" cellspacing="0">
+  <tbody>
+    <tr valign="middle">
+      <td><strong>Find what opens your files and links</strong><br>Browse registered file extensions and URL schemes by category, search for a type, and see its default app and available alternatives.</td>
+    </tr>
+    <tr valign="middle">
+      <td><strong>See what each app opens</strong><br>Switch to Apps to browse the extensions and schemes assigned to each default app, sorted by name or count.</td>
+    </tr>
+    <tr valign="middle">
+      <td><strong>Change defaults in one place</strong><br>Choose an alternative and select Make default. OpensWith warns you when extensions share a content type, so changing one may affect others, such as <code>.jpg</code> and <code>.jpeg</code>.</td>
+    </tr>
+    <tr valign="middle">
+      <td><strong>Export your results</strong><br>Save the current filtered list or all entries as a CSV file.</td>
+    </tr>
+  </tbody>
+</table>
 
-**Requirements for the download:** Apple silicon Mac (M1 or later), macOS 13 or newer. The packaged app does not support Intel Macs.
+OpensWith needs no special permissions. Its only network requests are checks for new releases.
 
-1. Download `OpensWith.zip` from the latest release.
-2. Unzip and drag `OpensWith.app` to `/Applications`.
-3. Open it.
+## Install & First Use
 
-The app is signed and notarized by Apple, so it opens normally on first launch.
+### Install from GitHub
 
-## Features
+The packaged app requires **macOS 13 or later and an Apple silicon Mac** (M1 or newer). It does not support Intel Macs.
 
-- Lists every file extension and URL scheme any installed app has claimed.
-- Shows the current default opener for each, plus the full list of alternatives.
-- **Change the default** from the detail pane - click **Make default** on any alternative.
-- **Shared types** - macOS stores defaults per content type, not per extension, so changing `.jpg` also changes `.jpeg`.
-- Two browsing modes, switchable via a segmented control above the sidebar:
-  - **Categories** — sidebar groups extensions by kind (Images, Documents, Code, Archives, URL schemes, …) with counts. Answers *"which app opens `.pdf`?"*
-  - **Apps** — sidebar lists every app that's the registered default for at least one extension or scheme; sortable by name or count. Answers *"what does Preview own?"*
-- Search and sort.
-- **Export to CSV**
-- No special permissions and no network access - the only exception is the update check for a new version.
+1. Download `OpensWith.zip` from the [latest GitHub release](https://github.com/giusepic/openswith/releases/latest).
+2. Unzip it and drag `OpensWith.app` to `/Applications`.
+3. Open the app. The release is signed and notarized, so it opens normally on first launch.
 
-## Build from source
+### First use
 
-**Requirements:** macOS 13+ and a Swift toolchain.
+Choose a category or search for an extension, such as `.pdf`, to see its current default app and alternatives. To change the default, select an alternative, click **Make default**, and follow the system confirmation. Switch to **Apps** in the sidebar to see which types are assigned to each app.
+
+<details>
+<summary>Build from source</summary>
+
+You need macOS 13 or later and a Swift toolchain. There are no third-party dependencies.
 
 ```bash
 git clone https://github.com/giusepic/openswith.git
@@ -48,9 +74,9 @@ cd openswith
 swift run OpensWith
 ```
 
-Command Line Tools (`xcode-select --install`, ~1.5 GB) is enough for `swift build` and `swift run`. **Full Xcode is only needed for `swift test`** - XCTest currently only ships with Xcode.app, not Command Line Tools.
+Command Line Tools (`xcode-select --install`, approximately 1.5 GB) are enough for `swift build` and `swift run`. Full Xcode is needed for `swift test` because XCTest is not included with Command Line Tools.
 
-No third-party dependencies.
+</details>
 
 <details>
 <summary>Build a distributable <code>.app</code></summary>
@@ -59,41 +85,54 @@ No third-party dependencies.
 ./scripts/make-app.sh
 ```
 
-Produces `dist/OpensWith.app` and `dist/OpensWith.zip`. The script does a release build, wraps it in a proper bundle with `Distribution/Info.plist`, ad-hoc signs it, and zips it. Output is gitignored.
+This produces `dist/OpensWith.app` and `dist/OpensWith.zip` for the current architecture. The script builds the release, creates the app bundle, ad-hoc signs it, and creates the ZIP. The output is gitignored; the script does not Developer ID sign or notarize it.
 
 </details>
 
-## How it works
+## How It Works
 
-The app reads the Launch Services database via the undocumented-but-stable `lsregister -dump` to enumerate every file extension and URL scheme any installed app has declared. For each extension it asks the system for the canonical UTI via `UTType(filenameExtension:)`, then queries `LSCopyDefaultApplicationURLForContentType` to find the current default. Extensions with no canonical UTI show as "Not assigned" rather than guessing from an app-private UTI. If `lsregister` ever stops working, the app says so explicitly rather than showing a partial list.
+1. **Find registered types.** OpensWith reads the Launch Services database using `lsregister -dump` to enumerate registered file extensions and URL schemes. If the scan fails, it reports the failure rather than presenting a partial list.
+2. **Ask macOS for the defaults.** For each extension, the app resolves its canonical content type and asks the system for its default app. An extension without a canonical type appears as “Not assigned” rather than being matched to an app-private type. URL scheme defaults are queried through `NSWorkspace`.
+3. **Confirm and verify changes.** macOS handles confirmation when you change a default. OpensWith then reads the result back and reports success only when the system confirms the new default.
 
-Changing a default goes through `NSWorkspace.setDefaultApplication`, which hands the request to Finder - that's where the system confirmation comes from. A successful callback doesn't guarantee the change took effect, so the app reads the value back and only reports success when the system agrees.
+A cached scan appears at launch while the app refreshes the list. OpensWith also checks GitHub for new releases; updates are downloaded and installed manually.
+
+## Roadmap
+
+Here's what's planned for OpensWith.
+
+- **Automatic updates.** Add Sparkle so that you'll know when a new version of the app is available for download.
+- **Real time notifications.** Get notified when you install an app that changes your files' default opener.
+- **Mac App Store.** Find the time to actually publish it on the official Mac App Store.
+
+## Screenshots
+
+<p align="center">
+  <img src="images/screenshots/categories-light.png" alt="Browse extensions by category in light appearance">
+  <br>
+  <sub><em>Browse by category — light appearance.</em></sub>
+</p>
+
+<p align="center">
+  <img src="images/screenshots/categories-dark.png" alt="Browse extensions by category in dark appearance">
+  <br>
+  <sub><em>Browse by category — dark appearance.</em></sub>
+</p>
+
+<p align="center">
+  <img src="images/screenshots/apps-light.png" alt="Browse default apps in light appearance">
+  <br>
+  <sub><em>Browse by app — light appearance.</em></sub>
+</p>
+
+<p align="center">
+  <img src="images/screenshots/apps-dark.png" alt="Browse default apps in dark appearance">
+  <br>
+  <sub><em>Browse by app — dark appearance.</em></sub>
+</p>
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+OpensWith is released under the [MIT License](LICENSE). You can use, modify, and redistribute the software, including for commercial purposes. Include the original copyright and permission notices in all copies or substantial portions of the software.
 
-## Screenshots
-<p align="center">
-  <img src="Screenshots/categories-light.png" alt="OpensWith screenshot">
-  <br>
-  <sub><em>Browse by extension - light theme.</em></sub>
-</p>
-
-<p align="center">
-  <img src="Screenshots/categories-dark.png" alt="OpensWith screenshot">
-  <br>
-  <sub><em>Browse by extension - dark theme.</em></sub>
-</p>
-
-<p align="center">
-  <img src="Screenshots/apps-light.png" alt="OpensWith screenshot">
-  <br>
-  <sub><em>Browse by app - light theme.</em></sub>
-</p>
-
-<p align="center">
-  <img src="Screenshots/apps-dark.png" alt="OpensWith screenshot">
-  <br>
-  <sub><em>Browse by app - dark theme.</em></sub>
-</p>
+Copyright © 2026 Giuseppe d'Apolito. The software is provided as is, without warranty.
