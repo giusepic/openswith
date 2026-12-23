@@ -34,12 +34,14 @@ final class LookupSmokeTests: XCTestCase {
     /// They disagreed once: the read path filtered on the `.viewer` role, which
     /// returns nil for ~60 of ~200 schemes that `NSWorkspace` resolves fine.
     func test_schemeReadPathAgreesWithWriteVerification() {
-        // Resolve whatever the write path's read-back would see, without ever
-        // calling a setDefault API.
+        // Asks the real write path's read-back, without ever calling a
+        // setDefault API.
         for scheme in ["mailto", "http", "https", "ftp", "tel", "sms", "facetime"] {
-            guard let url = URL(string: "\(scheme)://") else { continue }
-            let writeSide = NSWorkspace.shared.urlForApplication(toOpen: url)
-                .flatMap { Bundle(url: $0)?.bundleIdentifier }
+            let entry = HandlerEntry(
+                id: "url:\(scheme)", displayName: "\(scheme):", kind: .urlScheme,
+                uti: nil, defaultApp: nil, alternativeApps: [], category: .urlSchemes
+            )
+            let writeSide = RealWorkspace().currentDefaultBundleID(for: entry)
             let readSide = LaunchServicesLookup.defaultAppURL(forURLScheme: scheme)
                 .flatMap { Bundle(url: $0)?.bundleIdentifier }
             XCTAssertEqual(readSide, writeSide,
