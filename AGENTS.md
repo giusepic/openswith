@@ -36,22 +36,6 @@ npm run verify:full     # fast + the live Launch Services scan tests + a release
 - `images/`: README art.
 - `docs/`: `ARCHITECTURE.md` describes the system as built; `decisions/` holds the reasons.
 
-## Decisions
-
-The reasons behind the shape of the code live in `docs/decisions/` (index: its `README.md`). Read
-the record before changing its area, and never undo one without writing a record that supersedes it.
-Cite records in code as `(ADR NNNN)`. In one line each:
-
-- 0001 enumerate with `lsregister -dump`, fail loudly · 0002 resolve extensions by canonical type
-- 0003 read schemes the way writes are verified · 0004 report a change only after reading it back
-- 0005 extensions sharing a type move together · 0006 the cached scan is a versioned format
-- 0007 CSV cells are defused against formulas · 0008 update checks are the only network use
-- 0009 public releases are signed and notarized
-
-**New decision** (a choice a contributor could undo without knowing why): write the next ADR in the
-same branch and add it to the index and to this list. ADRs are public: no names, no employer, no
-internal references.
-
 ## Rules
 
 - **Tests never change real system defaults.** Stub `DefaultsWriting` or `WorkspaceWriting`, and
@@ -62,6 +46,8 @@ internal references.
   a particular app is the default.
 - **No network access beyond the release check** (ADR 0008). If a change would add a connection,
   stop and flag it.
+- **Never report a default as changed without reading it back** (ADR 0004), and update every
+  extension that shares its type (ADR 0005).
 - **App names, bundle ids and schemes are untrusted input:** any installed app can choose them
   (ADR 0007).
 - **A change to the stored snapshot's keys or enum raw values is a format change:** bump the schema
@@ -83,3 +69,16 @@ internal references.
   and notarized app. Copy that aside before running it.
 - Public downloads are Developer ID signed, notarized and stapled (ADR 0009). The script's own
   output is not.
+
+## Decisions
+
+Never undo a record in `docs/decisions/` without writing one that supersedes it, and cite records in
+code as `(ADR NNNN)`. A choice a contributor could undo without knowing why gets the next ADR in
+the same branch, added to the index. ADRs are public: no names, no employer, no internal references.
+
+## Where to look
+
+| Before you change… | Read |
+|---|---|
+| Scanning, changing a default, the cached scan, export, the update check or packaging | `docs/ARCHITECTURE.md` |
+| Anything a decision covers | `docs/decisions/README.md`, then that record |
