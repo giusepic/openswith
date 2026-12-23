@@ -1,0 +1,20 @@
+{
+    "name": "openswith",
+    "private": true,
+    "license": "MIT",
+    "scripts": {
+        "test": "swift test",
+        "verify": "node scripts/verify.mjs fast",
+        "verify:full": "node scripts/verify.mjs full"
+    },
+    "verify": {
+        "fast": [
+            { "name": "unit", "run": "swift test --skip ProbeSmokeTests", "kind": "swift-test", "timeoutSeconds": 900 },
+            { "name": "verify-runner", "run": "node --test scripts/*.test.mjs", "kind": "node-test" }
+        ],
+        "full": [
+            { "name": "live-scan", "run": "swift test --filter ProbeSmokeTests", "kind": "swift-test", "timeoutSeconds": 900 },
+            { "name": "release-build", "run": "swift build -c release", "kind": "exit-code", "timeoutSeconds": 900 }
+        ]
+    }
+}
