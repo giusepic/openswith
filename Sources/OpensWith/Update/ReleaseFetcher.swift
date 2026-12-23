@@ -26,14 +26,11 @@ protocol ReleaseFetching: Sendable {
 /// checker that shows an error banner to someone on a plane is worse than one
 /// that stays quiet.
 ///
-/// While the repo is private this endpoint returns 404 unauthenticated, so the
-/// nil path is the normal path until it goes public. The success path can be
-/// exercised ahead of that by pointing `OPENSWITH_UPDATE_REPO` at any public
-/// repo — see `repositorySlug`.
+/// The app's only network request (ADR 0008).
 struct GitHubReleaseFetcher: ReleaseFetching {
 
-    /// `owner/name`. Overridable via `OPENSWITH_UPDATE_REPO` so the happy path
-    /// can be verified against a public repo before this one is published:
+    /// `owner/name`. Overridable via `OPENSWITH_UPDATE_REPO` so the "update
+    /// available" path can be tried against another public repo:
     ///
     /// ```
     /// OPENSWITH_UPDATE_REPO=sindresorhus/Plash open dist/OpensWith.app
