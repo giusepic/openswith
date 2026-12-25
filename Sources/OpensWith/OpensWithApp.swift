@@ -21,7 +21,10 @@ struct OpensWithApp: App {
         }
         .defaultSize(width: 1180, height: 760)
         .commands {
-            CommandGroup(after: .appInfo) {
+            CommandGroup(replacing: .appInfo) {
+                Button("About OpensWith") {
+                    AboutPanel.show()
+                }
                 Button("Check for Updates…") {
                     updater.checkForUpdates()
                 }
