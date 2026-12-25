@@ -11,7 +11,8 @@ CoreServices framework, can dump the whole Launch Services database as text.
 ## Decision
 
 `LaunchServicesProbe` runs `lsregister -dump` and `LSDumpParser` takes only the names from it:
-extensions and schemes. Which app opens each one is always asked of the system, never read from the
+extensions and schemes. Extensions come from both declared types and app claims, because many apps
+claim an extension without declaring a type for it. Which app opens each one is always asked of the system, never read from the
 dump. A failed process, or a dump with nothing recognisable in it, is reported as a failed scan.
 
 ## Consequences

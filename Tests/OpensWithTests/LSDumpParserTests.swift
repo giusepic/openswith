@@ -33,6 +33,33 @@ final class LSDumpParserTests: XCTestCase {
         XCTAssertTrue(result.urlSchemes.contains("sms"))
     }
 
+    /// Many apps list extensions in a document claim without declaring a type,
+    /// so a `type` stanza never mentions them.
+    func test_parsesExtensionsAppsClaimWithoutDeclaringAType() {
+        let result = LSDumpParser.parse(claim(bindings: ".3mf, .cbz, public.data, 'ABCD'"))
+        XCTAssertEqual(result.extensions, [".3mf", ".cbz"])
+    }
+
+    func test_ignoresWildcardAndBackupPatternsInClaims() {
+        let result = LSDumpParser.parse(claim(bindings: "., .*, .ht~, .xs_, .mp+, .code-workspace"))
+        XCTAssertEqual(result.extensions, [".mp+", ".code-workspace"])
+    }
+
+    func test_claimedExtensionsAndSchemesDoNotMix() {
+        let result = LSDumpParser.parse(claim(bindings: ".3mf, mailto:"))
+        XCTAssertEqual(result.extensions, [".3mf"])
+        XCTAssertEqual(result.urlSchemes, ["mailto"])
+    }
+
+    private func claim(bindings: String) -> String {
+        """
+        claim id:                   Example Document (0x1)
+        rank:                       Default
+        bundle:                     Example (0x2)
+        bindings:                   \(bindings)
+        """
+    }
+
     func test_emptyInput_returnsEmptyResult() {
         let result = LSDumpParser.parse("")
         XCTAssertTrue(result.extensions.isEmpty)
