@@ -3,7 +3,10 @@
 #
 # Output: dist/OpensWith.app and dist/OpensWith.zip
 # Requirements: Swift toolchain (Command Line Tools or Xcode). No Xcode-specific
-# tooling — just `swift build`, `cp`, and `zip`.
+# tooling — just `swift build`, `ditto` and `codesign`.
+#
+# The app is signed ad hoc unless OPENSWITH_SIGN_IDENTITY holds the hash of a
+# Developer ID certificate. Neither build is notarized (ADR 0009).
 
 set -euo pipefail
 
@@ -19,7 +22,10 @@ ICONSET_SOURCE="Distribution/AppIcon.iconset"
 echo "==> Building release binary"
 swift build -c release
 
-BINARY_PATH=".build/release/${APP_NAME}"
+BUILD_DIR="$(swift build -c release --show-bin-path)"
+BINARY_PATH="${BUILD_DIR}/${APP_NAME}"
+SPARKLE_FRAMEWORK="${BUILD_DIR}/Sparkle.framework"
+SPARKLE_LICENSE=".build/artifacts/sparkle/Sparkle/LICENSE"
 if [[ ! -f "$BINARY_PATH" ]]; then
     echo "ERROR: expected binary at $BINARY_PATH but it doesn't exist" >&2
     exit 1
@@ -40,19 +46,42 @@ if [[ ! -d "$ICONSET_SOURCE" ]]; then
 fi
 iconutil --convert icns "$ICONSET_SOURCE" --output "${BUNDLE_DIR}/Contents/Resources/AppIcon.icns"
 
-# Ad-hoc sign the binary so macOS will run it locally without quarantine
-# blocking on every launch. This is NOT real code signing — Gatekeeper will
-# still prompt on first launch for downloaded copies. Distribution builds
-# coming from a CI/release machine should be signed and notarized.
-echo "==> Ad-hoc signing"
-codesign --force --deep --sign - "${BUNDLE_DIR}"
+echo "==> Embedding Sparkle"
+FRAMEWORK="${BUNDLE_DIR}/Contents/Frameworks/Sparkle.framework"
+mkdir -p "${BUNDLE_DIR}/Contents/Frameworks"
+# ditto keeps the framework's symlinks, without which it can't be loaded or signed.
+ditto "$SPARKLE_FRAMEWORK" "$FRAMEWORK"
+# Only sandboxed apps need the XPC services (ADR 0011).
+rm -rf "${FRAMEWORK}/Versions/B/XPCServices" "${FRAMEWORK}/XPCServices"
+cp "$SPARKLE_LICENSE" "${BUNDLE_DIR}/Contents/Resources/Sparkle-LICENSE.txt"
+
+if [[ -n "${OPENSWITH_SIGN_IDENTITY:-}" ]]; then
+    SIGN_OPTIONS=(--force --timestamp --options runtime --sign "$OPENSWITH_SIGN_IDENTITY")
+    SIGNATURE="Developer ID (${OPENSWITH_SIGN_IDENTITY}), not notarized"
+else
+    SIGN_OPTIONS=(--force --sign -)
+    SIGNATURE="ad hoc"
+fi
+
+# Inside out, and never with --deep, which would sign Sparkle's helpers wrongly.
+echo "==> Signing: ${SIGNATURE}"
+for target in \
+    "${FRAMEWORK}/Versions/B/Autoupdate" \
+    "${FRAMEWORK}/Versions/B/Updater.app" \
+    "${FRAMEWORK}" \
+    "${BUNDLE_DIR}"
+do
+    codesign "${SIGN_OPTIONS[@]}" "$target"
+done
+codesign --verify --deep --strict "${BUNDLE_DIR}"
 
 echo "==> Creating ${ZIP_PATH}"
-( cd dist && zip -r -q "${APP_NAME}.zip" "${APP_NAME}.app" )
+ditto -c -k --keepParent "${BUNDLE_DIR}" "${ZIP_PATH}"
 
 echo
 echo "Done."
 echo "  App:  ${REPO_ROOT}/${BUNDLE_DIR}"
 echo "  Zip:  ${REPO_ROOT}/${ZIP_PATH}"
+echo "  Signature: ${SIGNATURE}"
 echo
 echo "Test locally:  open ${BUNDLE_DIR}"
