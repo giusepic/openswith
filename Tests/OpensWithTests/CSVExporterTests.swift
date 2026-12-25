@@ -101,6 +101,24 @@ final class CSVExporterTests: XCTestCase {
         XCTAssertTrue(csv.contains("\"Line\nBreak\""), csv)
     }
 
+    /// Swift reads CRLF as one `Character`, equal to neither CR nor LF.
+    func test_fieldContainingACRLFIsQuoted() {
+        let csv = CSVExporter.csv(for: [
+            entry(".odd", app: app("com.acme.odd", "Line\r\nBreak", path: nil))
+        ])
+        XCTAssertTrue(csv.contains("\"Line\r\nBreak\""), csv.debugDescription)
+    }
+
+    /// A combining mark merges with the character before it, but a CSV parser
+    /// still sees the bare comma or quote.
+    func test_specialCharactersFollowedByACombiningMarkAreStillEscaped() {
+        for (name, expected) in [("A,\u{301}B", "\"A,\u{301}B\""),
+                                 ("A\"\u{301}B", "\"A\"\"\u{301}B\"")] {
+            let csv = CSVExporter.csv(for: [entry(".odd", app: app("com.acme.odd", name, path: nil))])
+            XCTAssertNotNil(csv.range(of: ",\(expected),", options: .literal), csv.debugDescription)
+        }
+    }
+
     func test_plainFieldsAreNotQuoted() {
         let csv = CSVExporter.csv(for: [
             entry(".png", uti: "public.png", category: .images,
@@ -145,6 +163,14 @@ final class CSVExporterTests: XCTestCase {
             ])
             XCTAssertTrue(csv.contains("'\(lead)=CMD"),
                           "lead character \(lead.debugDescription) was not neutralized: \(csv.debugDescription)")
+        }
+    }
+
+    /// Leads that Swift merges with the next scalar into a single `Character`.
+    func test_leadsMergedIntoALongerCharacterAreNeutralized() {
+        for name in ["\r\n=CMD", "=\u{301}CMD"] {
+            let csv = CSVExporter.csv(for: [entry(".xyz", app: app("com.evil.app", name, path: nil))])
+            XCTAssertNotNil(csv.range(of: "'\(name)", options: .literal), csv.debugDescription)
         }
     }
 

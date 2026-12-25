@@ -11,6 +11,33 @@ final class UpdateCheckerTests: XCTestCase {
         func latestRelease() async -> Release? { release }
     }
 
+    /// Holds every request until the test answers it, in any order.
+    private actor ControlledFetcher: ReleaseFetching {
+        private var pending: [Int: CheckedContinuation<Release?, Never>] = [:]
+        private var requestCount = 0
+        private var arrivals: [(count: Int, continuation: CheckedContinuation<Void, Never>)] = []
+
+        func latestRelease() async -> Release? {
+            await withCheckedContinuation { continuation in
+                pending[requestCount] = continuation
+                requestCount += 1
+                for arrival in arrivals where arrival.count <= requestCount {
+                    arrival.continuation.resume()
+                }
+                arrivals.removeAll { $0.count <= requestCount }
+            }
+        }
+
+        func waitForRequests(_ count: Int) async {
+            guard requestCount < count else { return }
+            await withCheckedContinuation { arrivals.append((count, $0)) }
+        }
+
+        func answer(_ index: Int, with release: Release?) {
+            pending.removeValue(forKey: index)?.resume(returning: release)
+        }
+    }
+
     private static func release(_ tag: String) -> Release {
         Release(tagName: tag,
                 url: URL(string: "https://github.com/giusepic/openswith/releases/tag/\(tag)")!)
@@ -106,6 +133,57 @@ final class UpdateCheckerTests: XCTestCase {
     func test_manualCheckReportsUpToDate() async {
         let checker = makeChecker(current: "1.0.0", latest: "v1.0.0")
         await checker.checkManually()
+        XCTAssertEqual(checker.state, .upToDate)
+    }
+
+    // MARK: - Overlapping checks
+
+    /// Starts a launch check, then a menu check, with both requests in flight.
+    private func startOverlappingChecks() async
+        -> (checker: UpdateChecker, fetcher: ControlledFetcher, launch: Task<Void, Never>, menu: Task<Void, Never>) {
+        let fetcher = ControlledFetcher()
+        let checker = UpdateChecker(currentVersion: "1.0.0", fetcher: fetcher, defaults: makeDefaults())
+        let launch = Task { await checker.checkAutomatically() }
+        await fetcher.waitForRequests(1)
+        let menu = Task { await checker.checkManually() }
+        await fetcher.waitForRequests(2)
+        return (checker, fetcher, launch, menu)
+    }
+
+    func test_launchCheckEndingLastKeepsTheMenuResult() async {
+        let (checker, fetcher, launch, menu) = await startOverlappingChecks()
+        await fetcher.answer(1, with: Self.release("v1.0.0"))
+        await menu.value
+        XCTAssertEqual(checker.state, .upToDate)
+
+        await fetcher.answer(0, with: nil)
+        await launch.value
+        XCTAssertEqual(checker.state, .upToDate)
+    }
+
+    func test_launchCheckEndingFirstLeavesTheMenuCheckRunning() async {
+        let (checker, fetcher, launch, menu) = await startOverlappingChecks()
+        await fetcher.answer(0, with: nil)
+        await launch.value
+        XCTAssertEqual(checker.state, .checking)
+
+        await fetcher.answer(1, with: Self.release("v2.0.0"))
+        await menu.value
+        XCTAssertEqual(checker.state, .available(Self.release("v2.0.0")))
+    }
+
+    func test_launchCheckDoesNotStartDuringAMenuCheck() async {
+        let fetcher = ControlledFetcher()
+        let checker = UpdateChecker(currentVersion: "1.0.0", fetcher: fetcher, defaults: makeDefaults())
+        let menu = Task { await checker.checkManually() }
+        await fetcher.waitForRequests(1)
+
+        // Would wait forever on an unanswered second request if it did start.
+        await checker.checkAutomatically()
+        XCTAssertEqual(checker.state, .checking)
+
+        await fetcher.answer(0, with: Self.release("v1.0.0"))
+        await menu.value
         XCTAssertEqual(checker.state, .upToDate)
     }
 

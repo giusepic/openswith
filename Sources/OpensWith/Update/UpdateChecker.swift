@@ -43,6 +43,10 @@ final class UpdateChecker: ObservableObject {
     private let fetcher: ReleaseFetching
     private let defaults: UserDefaults
 
+    /// How many menu checks have started. Lets a launch check notice that one
+    /// began while it was waiting.
+    private var manualCheckCount = 0
+
     /// `currentVersion` is nil under `swift run`, which has no bundle and so no
     /// `CFBundleShortVersionString`. That's a supported dev path, not an error:
     /// it means the comparison can't be made, so the checker reports
@@ -58,12 +62,15 @@ final class UpdateChecker: ObservableObject {
     // MARK: - Entry points
 
     /// Runs on launch. Throttled, silent about everything except an available
-    /// update, and respects a previous dismissal.
+    /// update, and respects a previous dismissal. Gives way to a menu check that
+    /// is running or starts meanwhile: that answer is the one the user asked for.
     func checkAutomatically() async {
-        guard !isThrottled else { return }
+        guard !isThrottled, state != .checking else { return }
 
+        let manualChecksBefore = manualCheckCount
         let outcome = await resolveOutcome()
         recordCheckTime()
+        guard manualCheckCount == manualChecksBefore else { return }
 
         switch outcome {
         case .available(let release) where !isSkipped(release):
@@ -76,6 +83,7 @@ final class UpdateChecker: ObservableObject {
     /// Runs from the menu. Ignores the throttle and any dismissal, and reports
     /// whatever it finds — including that there's nothing new.
     func checkManually() async {
+        manualCheckCount += 1
         state = .checking
         let outcome = await resolveOutcome()
         recordCheckTime()
