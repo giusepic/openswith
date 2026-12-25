@@ -97,6 +97,31 @@ test("refuses a key that does not match the app", (t) => {
   assertRefused(release, makeAppcast(release), /no signature/);
 });
 
+// The notes are copied into the feed, so their text must not pass for the feed's own fields.
+test("refuses a wrong key when the notes mention a signature", (t) => {
+  const release = fixture(t);
+  writeFileSync(release.keyFile, newKey().privateText);
+  writeFileSync(release.notes, 'The feed now has sparkle:edSignature="example".\n');
+  assertRefused(release, makeAppcast(release), /no signature/);
+});
+
+test("refuses another version when the notes mention the requested one", (t) => {
+  const release = fixture(t);
+  writeFileSync(
+    release.notes,
+    "<sparkle:version>9.8.6</sparkle:version>\n" +
+      'url="https://github.com/giusepic/openswith/releases/download/v9.8.6/OpensWith.zip"\n',
+  );
+  assertRefused(release, makeAppcast(release, "9.8.6"), /not for version 9\.8\.6/);
+});
+
+// Notes that can't be embedded become a second download for the app (ADR 0010).
+test("refuses notes that would not be embedded in the feed", (t) => {
+  const release = fixture(t);
+  writeFileSync(release.notes, Buffer.from([0x2d, 0x20, 0xff, 0x0a]));
+  assertRefused(release, makeAppcast(release), /notes are not embedded/);
+});
+
 test("refuses a missing notes file", (t) => {
   const release = fixture(t);
   rmSync(release.notes);

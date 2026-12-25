@@ -55,12 +55,22 @@ fi
 # generate_appcast exits 0 even when it leaves the signature out, so check.
 FEED="${WORK}/appcast.xml"
 [[ -f "$FEED" ]] || fail "no feed was generated"
-grep -qF "<sparkle:version>${VERSION}</sparkle:version>" "$FEED" \
+
+# Ask the XML, never the text: the release notes are in the same file and could say anything.
+feed_value() {
+    xmllint --xpath "string($1)" "$FEED"
+}
+ITEM="/rss/channel/item"
+ENCLOSURE="${ITEM}/enclosure"
+[[ "$(feed_value "${ITEM}/*[local-name()='version']")" == "$VERSION" ]] \
     || fail "the zip is not for version ${VERSION}"
-grep -qF "url=\"${PREFIX}OpensWith.zip\"" "$FEED" \
+[[ "$(feed_value "${ENCLOSURE}/@url")" == "${PREFIX}OpensWith.zip" ]] \
     || fail "the feed does not point at ${PREFIX}OpensWith.zip"
-grep -q 'sparkle:edSignature="[^"]' "$FEED" \
+[[ -n "$(feed_value "${ENCLOSURE}/@*[local-name()='edSignature']")" ]] \
     || fail "the feed has no signature: does the key match the app's SUPublicEDKey?"
+# Notes that can't be embedded (not UTF-8) become a link the app would fetch separately (ADR 0010).
+[[ -z "$(feed_value "${ITEM}/*[local-name()='releaseNotesLink']")" ]] \
+    || fail "the notes are not embedded in the feed: save them as UTF-8"
 
 cp "$FEED" "$OUTPUT"
 echo "Wrote ${OUTPUT} for version ${VERSION}"
