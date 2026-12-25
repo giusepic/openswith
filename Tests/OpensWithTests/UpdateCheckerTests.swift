@@ -11,14 +11,24 @@ final class UpdateCheckerTests: XCTestCase {
         func latestRelease() async -> Release? { release }
     }
 
-    /// Holds every request until the test answers it, in any order.
+    /// Holds the first requests until the test answers them, in any order. Any
+    /// further one gets nil at once, so an unexpected request can't hang a test.
     private actor ControlledFetcher: ReleaseFetching {
+        private let heldRequests: Int
         private var pending: [Int: CheckedContinuation<Release?, Never>] = [:]
-        private var requestCount = 0
+        private(set) var requestCount = 0
         private var arrivals: [(count: Int, continuation: CheckedContinuation<Void, Never>)] = []
 
+        init(holding heldRequests: Int) {
+            self.heldRequests = heldRequests
+        }
+
         func latestRelease() async -> Release? {
-            await withCheckedContinuation { continuation in
+            guard requestCount < heldRequests else {
+                requestCount += 1
+                return nil
+            }
+            return await withCheckedContinuation { continuation in
                 pending[requestCount] = continuation
                 requestCount += 1
                 for arrival in arrivals where arrival.count <= requestCount {
@@ -141,7 +151,7 @@ final class UpdateCheckerTests: XCTestCase {
     /// Starts a launch check, then a menu check, with both requests in flight.
     private func startOverlappingChecks() async
         -> (checker: UpdateChecker, fetcher: ControlledFetcher, launch: Task<Void, Never>, menu: Task<Void, Never>) {
-        let fetcher = ControlledFetcher()
+        let fetcher = ControlledFetcher(holding: 2)
         let checker = UpdateChecker(currentVersion: "1.0.0", fetcher: fetcher, defaults: makeDefaults())
         let launch = Task { await checker.checkAutomatically() }
         await fetcher.waitForRequests(1)
@@ -173,13 +183,14 @@ final class UpdateCheckerTests: XCTestCase {
     }
 
     func test_launchCheckDoesNotStartDuringAMenuCheck() async {
-        let fetcher = ControlledFetcher()
+        let fetcher = ControlledFetcher(holding: 1)
         let checker = UpdateChecker(currentVersion: "1.0.0", fetcher: fetcher, defaults: makeDefaults())
         let menu = Task { await checker.checkManually() }
         await fetcher.waitForRequests(1)
 
-        // Would wait forever on an unanswered second request if it did start.
         await checker.checkAutomatically()
+        let requestCount = await fetcher.requestCount
+        XCTAssertEqual(requestCount, 1)
         XCTAssertEqual(checker.state, .checking)
 
         await fetcher.answer(0, with: Self.release("v1.0.0"))
