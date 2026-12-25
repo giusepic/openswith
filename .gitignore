@@ -17,7 +17,7 @@ xcuserdata/
 # Output of scripts/make-app.sh
 /dist/
 
-# Dependencies (none today; package.json only holds the verify layers)
+# npm dependencies (none; package.json only holds the verify layers)
 node_modules/
 
 # Secrets: signing certificates, notarization credentials, env files

@@ -10,8 +10,8 @@ lsregister -dump ── LSDumpParser ── LaunchServicesProbe ── AppStore 
                          system lookups ──┘     SnapshotStore┘  └── SystemDefaultsWriter ── macOS dialog
 ```
 
-One process, one window, no helper and no server. The app is not sandboxed and needs no special
-permissions.
+One process, one window and no server. A helper runs only while Sparkle installs an update. The app
+is not sandboxed and needs no special permissions.
 
 | Folder | Holds |
 |---|---|
@@ -19,7 +19,7 @@ permissions.
 | `State/` | `AppStore`: entries, filters, search, selection, refresh, default changes |
 | `Model/` | `HandlerEntry`, `AppRef`, `Category`, the browse filters, `BannerState` |
 | `Persistence/` | `Snapshot`, its codec and `SnapshotStore` |
-| `Update/` | `UpdateChecker`, `GitHubReleaseFetcher`, `SemanticVersion` |
+| `Update/` | `AppUpdater`, which owns Sparkle |
 | `Export/` | `CSVExporter` (pure formatting) and `ExportScope` |
 | `Views/` | The three-pane window, banners and the export panel |
 
@@ -66,7 +66,9 @@ The Apps sidebar lists only default apps that still exist. Its counts ignore the
 
 - `~/Library/Application Support/OpensWith/cache/latest.json`: the last successful scan
   ([0006](decisions/0006-version-the-cached-scan.md)). `baselines/` beside it is reserved and unused.
-- `UserDefaults`: when updates were last checked, and which release was dismissed.
+- `UserDefaults`: Sparkle's settings (its `SU…` keys: last check, skipped version, automatic
+  install). 1.0.x left two keys of its own, which are no longer read.
+- Sparkle's cache folder: an update while it is downloaded and installed.
 
 ## Export
 
@@ -75,17 +77,20 @@ visible scope reuses the table's own filter and search. Rows are sorted by name 
 order, so two exports of the same data are identical. Missing values are empty cells
 ([0007](decisions/0007-defuse-formulas-in-csv.md)).
 
-## Update check
+## Updates
 
-`UpdateChecker` asks GitHub for the latest release at launch, at most once every 24 hours, and from
-the menu on demand ([0008](decisions/0008-update-checks-are-the-only-network-use.md)). It runs in its
-own task, so a slow request never delays the table. Tags are compared as numbers against
-`CFBundleShortVersionString`. Under `swift run` there is no bundle version, so nothing is fetched.
-`OPENSWITH_UPDATE_REPO=owner/name` points the check at another repository during development.
+`AppUpdater` starts Sparkle, which reads the feed attached to the latest GitHub release once a day and
+on "Check for Updates…", and installs a newer version when the user agrees
+([0010](decisions/0010-install-updates-with-sparkle.md)). `Info.plist` holds the feed address and the
+public half of the update key. Without them, as under `swift run`, Sparkle is not started and the menu
+item is disabled. To test against another feed, set the `SUFeedURL` user default for the app.
 
 ## Build and packaging
 
 `scripts/make-app.sh` makes a release build for the current architecture, recreates `dist/`,
-assembles the bundle from `Distribution/`, signs it ad hoc and zips it. Public downloads are then
-signed and notarized by hand ([0009](decisions/0009-sign-and-notarize-public-releases.md)). They are
-Apple silicon only.
+assembles the bundle from `Distribution/`, embeds Sparkle
+([0011](decisions/0011-sparkle-is-the-only-dependency.md)), signs from the inside out and zips it with
+`ditto`, which keeps the framework's symlinks. It signs ad hoc, or with the Developer ID named in
+`OPENSWITH_SIGN_IDENTITY`. Public downloads are then notarized
+([0009](decisions/0009-sign-and-notarize-public-releases.md)) and are Apple silicon only.
+`scripts/make-appcast.sh` builds the signed feed from the notarized zip.

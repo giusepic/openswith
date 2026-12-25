@@ -1,6 +1,6 @@
 # 0008. Make update checks the only network use, and keep them quiet
 
-**Status:** Accepted · **Date:** 2026-10-07
+**Status:** Superseded by [0010](0010-install-updates-with-sparkle.md) · **Date:** 2026-10-07
 
 ## Context
 

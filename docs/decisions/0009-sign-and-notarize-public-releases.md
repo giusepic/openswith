@@ -9,15 +9,16 @@ Contributors have neither the certificate nor a reason to need it.
 
 ## Decision
 
-`scripts/make-app.sh` signs ad hoc, so anyone can build a working app. A public download is then
-signed with a Developer ID certificate, the hardened runtime and a secure timestamp, notarized, and
-stapled so it also opens offline. The zip is made again after stapling. Credentials stay in the
+`scripts/make-app.sh` signs ad hoc by default, so anyone can build a working app. A public download
+is signed with a Developer ID certificate, the hardened runtime and a secure timestamp (the script
+does this when `OPENSWITH_SIGN_IDENTITY` names the certificate), then notarized, and stapled so it
+also opens offline. The zip is made again after stapling. Credentials stay in the
 maintainer's keychain, never in this repository.
 
 ## Consequences
 
 - Downloads open normally, with no Gatekeeper workaround.
-- The zip the script produces must not be published: it holds the ad-hoc signed app.
+- The zip the script produces must not be published: the app in it is not notarized.
 - Running the script again deletes `dist/`, signed app included.
 - A download supports only the architecture it was built on. Releases so far are Apple silicon only.
 

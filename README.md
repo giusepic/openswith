@@ -47,7 +47,7 @@ OpensWith is free and open source, and will stay that way. If you find it useful
   </tbody>
 </table>
 
-OpensWith needs no special permissions. Its only network requests are checks for new releases.
+OpensWith needs no special permissions. Its only network requests are to GitHub, to check for a new version and to download one.
 
 ## Install & First Use
 
@@ -66,7 +66,7 @@ Choose a category or search for an extension, such as `.pdf`, to see its current
 <details>
 <summary>Build from source</summary>
 
-You need macOS 13 or later and a Swift toolchain. There are no third-party dependencies.
+You need macOS 13 or later and a Swift toolchain. The only third-party dependency is [Sparkle](https://sparkle-project.org), which the first build downloads.
 
 ```bash
 git clone https://github.com/giusepic/openswith.git
@@ -85,7 +85,7 @@ Command Line Tools (`xcode-select --install`, approximately 1.5 GB) are enough f
 ./scripts/make-app.sh
 ```
 
-This produces `dist/OpensWith.app` and `dist/OpensWith.zip` for the current architecture. The script builds the release, creates the app bundle, ad-hoc signs it, and creates the ZIP. The output is gitignored; the script does not Developer ID sign or notarize it.
+This produces `dist/OpensWith.app` and `dist/OpensWith.zip` for the current architecture. The script builds the release, creates the app bundle, embeds Sparkle, ad-hoc signs it, and creates the ZIP. The output is gitignored; the script does not notarize it.
 
 </details>
 
@@ -95,13 +95,12 @@ This produces `dist/OpensWith.app` and `dist/OpensWith.zip` for the current arch
 2. **Ask macOS for the defaults.** For each extension, the app resolves its canonical content type and asks the system for its default app. An extension without a canonical type appears as “Not assigned” rather than being matched to an app-private type. URL scheme defaults are queried through `NSWorkspace`.
 3. **Confirm and verify changes.** macOS handles confirmation when you change a default. OpensWith then reads the result back and reports success only when the system confirms the new default.
 
-A cached scan appears at launch while the app refreshes the list. OpensWith also checks GitHub for new releases; updates are downloaded and installed manually.
+A cached scan appears at launch while the app refreshes the list. From version 1.1.0, OpensWith checks GitHub once a day for a new version, shows what changed, and asks before installing it; you can also choose **Check for Updates…** in the app menu. Versions 1.0.x only tell you about a new release, so download that one by hand.
 
 ## Roadmap
 
 Here's what's planned for OpensWith.
 
-- **Automatic updates.** Add Sparkle so that you'll know when a new version of the app is available for download.
 - **Real time notifications.** Get notified when you install an app that changes your files' default opener.
 - **Mac App Store.** Find the time to actually publish it on the official Mac App Store.
 
