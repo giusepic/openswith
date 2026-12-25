@@ -9,7 +9,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/platform-macOS%2013%2B-38587a" alt="Platform: macOS 13 or later">
   <img src="https://img.shields.io/badge/swift-5.9-135f9c" alt="Swift 5.9">
-  <img src="https://img.shields.io/badge/version-1.0.1-38587a" alt="Version 1.0.1">
+  <img src="https://img.shields.io/badge/version-1.0.2-38587a" alt="Version 1.0.2">
   <a href="https://buymeacoffee.com/giusepic"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-Support-yellow?logo=buymeacoffee" alt="Support: Buy me a coffee"></a>
 </p>
 
