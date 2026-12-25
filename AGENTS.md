@@ -2,16 +2,17 @@
 
 A native macOS app that shows which app opens each registered file extension and URL scheme, and
 changes those defaults. Swift Package Manager executable, macOS 13+, SwiftUI with AppKit and
-CoreServices. No third-party dependencies and no Xcode project.
+CoreServices. One third-party dependency, Sparkle (ADR 0011), and no Xcode project.
 
 ## Setup and checks
 
 ```bash
 nvm use                 # Node pinned in .nvmrc; used only by the verify runner
 swift run OpensWith     # run from source
-npm run verify          # fast layers: Swift tests except the live scan, the runner's own tests
+npm run verify          # fast layers: Swift tests except the live scan, the script tests
 npm run verify:full     # fast + the live Launch Services scan tests + a release build
 ./scripts/make-app.sh   # dist/OpensWith.app and .zip, ad-hoc signed (see Versions and releases)
+./scripts/make-appcast.sh <zip> <version> <notes.md> <output.xml>   # the signed update feed
 ```
 
 - There is nothing to `npm install`: `package.json` only holds the verify layers.
@@ -30,9 +31,10 @@ npm run verify:full     # fast + the live Launch Services scan tests + a release
 ## Layout
 
 - `Sources/OpensWith/`: `Probe/` (reading and writing defaults), `State/` (the store), `Model/`,
-  `Persistence/` (the cached scan), `Update/` (release check), `Export/` (CSV), `Views/`.
+  `Persistence/` (the cached scan), `Update/` (Sparkle), `Export/` (CSV), `Views/`.
 - `Tests/OpensWithTests/`: XCTest, with fixtures in `Fixtures/`.
-- `Distribution/`: `Info.plist` and the icon set. `scripts/make-app.sh` assembles the app.
+- `Distribution/`: `Info.plist` and the icon set. `scripts/make-app.sh` assembles the app and
+  `scripts/make-appcast.sh` builds the update feed.
 - `images/`: README art.
 - `docs/`: `ARCHITECTURE.md` describes the system as built; `decisions/` holds the reasons.
 
@@ -40,11 +42,11 @@ npm run verify:full     # fast + the live Launch Services scan tests + a release
 
 - **Tests never change real system defaults.** Stub `DefaultsWriting` or `WorkspaceWriting`, and
   inject re-resolution and a temporary snapshot directory.
-- **Tests never depend on live GitHub responses.** Inject the fetcher, the version and an isolated
-  `UserDefaults`.
+- **Tests never reach GitHub or the update key.** Sparkle stays unstarted in the test runner, and the
+  feed script's tests use a throwaway app and key.
 - `ProbeSmokeTests` and `LookupSmokeTests` query the Mac they run on. They assert shapes, never that
   a particular app is the default.
-- **No network access beyond the release check** (ADR 0008). If a change would add a connection,
+- **No network access beyond the update feed and download** (ADR 0010). If a change would add a connection,
   stop and flag it.
 - **Never report a default as changed without reading it back** (ADR 0004), and update every
   extension that shares its type (ADR 0005).
@@ -62,13 +64,16 @@ npm run verify:full     # fast + the live Launch Services scan tests + a release
 - The version lives in three places that must agree: `CFBundleShortVersionString` and
   `CFBundleVersion` in `Distribution/Info.plist`, and the README badge. The release tag is the same
   number with a `v`.
-- **Tags are plain numbers** (`v1.2.3`). The update checker ignores a tag with a prerelease or build
-  suffix, so users would never hear about it.
+- **Tags are plain numbers** (`v1.2.3`). 1.0.x copies ignore a tag with a prerelease or build suffix,
+  so their users would never hear about it (ADR 0010).
 - Docs-only, test-only and tooling changes get no version bump and no release.
 - `make-app.sh` builds for the current architecture and **deletes `dist/` first**, including a signed
   and notarized app. Copy that aside before running it.
-- Public downloads are Developer ID signed, notarized and stapled (ADR 0009). The script's own
-  output is not.
+- Public downloads are Developer ID signed, notarized and stapled (ADR 0009). The script signs with
+  a Developer ID only when `OPENSWITH_SIGN_IDENTITY` is set, and never notarizes.
+- **Every release carries `appcast.xml`**, made from the notarized zip, or update checks break
+  (ADR 0010).
+- Never sign with `codesign --deep` (ADR 0011).
 
 ## Decisions
 
@@ -80,5 +85,5 @@ the same branch, added to the index. ADRs are public: no names, no employer, no 
 
 | Before you change… | Read |
 |---|---|
-| Scanning, changing a default, the cached scan, export, the update check or packaging | `docs/ARCHITECTURE.md` |
+| Scanning, changing a default, the cached scan, export, updates or packaging | `docs/ARCHITECTURE.md` |
 | Anything a decision covers | `docs/decisions/README.md`, then that record |

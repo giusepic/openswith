@@ -3,9 +3,8 @@ import AppKit
 
 @main
 struct OpensWithApp: App {
-    /// Owned by the App rather than `RootView` so the "Check for Updates…"
-    /// command can reach the same instance the banner renders from.
-    @StateObject private var updates = UpdateChecker()
+    /// Owned by the App so the "Check for Updates…" command can reach it.
+    @StateObject private var updater = AppUpdater()
 
     init() {
         // When launched via `swift run` (no .app bundle), the process defaults
@@ -19,15 +18,14 @@ struct OpensWithApp: App {
     var body: some Scene {
         WindowGroup("OpensWith") {
             RootView()
-                .environmentObject(updates)
         }
         .defaultSize(width: 1180, height: 760)
         .commands {
             CommandGroup(after: .appInfo) {
                 Button("Check for Updates…") {
-                    Task { await updates.checkManually() }
+                    updater.checkForUpdates()
                 }
-                .disabled(updates.state == .checking)
+                .disabled(!updater.canCheckForUpdates)
             }
         }
     }

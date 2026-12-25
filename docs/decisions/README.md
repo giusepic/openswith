@@ -28,5 +28,7 @@ release, which already contained them.
 | [0005](0005-extensions-sharing-a-type-move-together.md) | Treat extensions that share a type as moving together | Accepted |
 | [0006](0006-version-the-cached-scan.md) | Store the cached scan in a versioned format | Accepted |
 | [0007](0007-defuse-formulas-in-csv.md) | Defuse spreadsheet formulas in every CSV cell | Accepted |
-| [0008](0008-update-checks-are-the-only-network-use.md) | Make update checks the only network use, and keep them quiet | Accepted |
+| [0008](0008-update-checks-are-the-only-network-use.md) | Make update checks the only network use, and keep them quiet | Superseded by 0010 |
 | [0009](0009-sign-and-notarize-public-releases.md) | Sign and notarize public releases; local builds are ad-hoc signed | Accepted |
+| [0010](0010-install-updates-with-sparkle.md) | Install updates with Sparkle | Accepted |
+| [0011](0011-sparkle-is-the-only-dependency.md) | Sparkle is the only third-party dependency | Accepted |
