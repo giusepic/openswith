@@ -21,7 +21,7 @@ is not sandboxed and needs no special permissions.
 | `Persistence/` | `Snapshot`, its codec and `SnapshotStore` |
 | `Update/` | `AppUpdater`, which owns Sparkle |
 | `Export/` | `CSVExporter` (pure formatting) and `ExportScope` |
-| `Views/` | The three-pane window, banners and the export panel |
+| `Views/` | The three-pane window, banners, and the export and About panels |
 
 ## Scanning
 
