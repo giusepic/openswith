@@ -76,7 +76,15 @@ done
 codesign --verify --deep --strict "${BUNDLE_DIR}"
 
 echo "==> Creating ${ZIP_PATH}"
-ditto -c -k --keepParent "${BUNDLE_DIR}" "${ZIP_PATH}"
+# No extended attributes: ditto would store them as `._` files, which other unzippers write into the
+# app and so break its signature.
+ditto -c -k --norsrc --noextattr --noqtn --noacl --keepParent "${BUNDLE_DIR}" "${ZIP_PATH}"
+
+# The zip must also survive unzippers that know nothing of Apple's metadata.
+UNZIPPED="$(mktemp -d)"
+trap 'rm -rf "$UNZIPPED"' EXIT
+unzip -q "${ZIP_PATH}" -d "$UNZIPPED"
+codesign --verify --deep --strict "${UNZIPPED}/${APP_NAME}.app"
 
 echo
 echo "Done."
