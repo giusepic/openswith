@@ -51,7 +51,11 @@ enum CSVExporter {
     /// Characters that make a spreadsheet read the cell as a formula rather than
     /// as text. Tab and CR count because the leading whitespace is stripped before
     /// the rest of the cell is interpreted.
-    private static let formulaLeads: Set<Character> = ["=", "+", "-", "@", "\t", "\r"]
+    ///
+    /// Unicode scalars, not `Character`s, here and in `escape`: Swift merges CRLF,
+    /// or a comma and a combining mark, into one `Character` that equals neither
+    /// part, while whatever reads the file still sees them separately.
+    private static let formulaLeads: Set<Unicode.Scalar> = ["=", "+", "-", "@", "\t", "\r"]
 
     /// Defuses spreadsheet formula injection by prefixing a single quote.
     ///
@@ -71,7 +75,7 @@ enum CSVExporter {
     /// schemes with a letter, UTIs and bundle IDs are reverse-DNS, paths with `/`,
     /// and category names are our own.
     private static func neutralize(_ field: String) -> String {
-        guard let first = field.first, formulaLeads.contains(first) else { return field }
+        guard let first = field.unicodeScalars.first, formulaLeads.contains(first) else { return field }
         return "'" + field
     }
 
@@ -83,9 +87,17 @@ enum CSVExporter {
     /// prefix inside the quotes — quoting a string that already starts with `'`
     /// keeps the apostrophe where the spreadsheet will act on it.
     private static func escape(_ field: String) -> String {
-        guard field.contains(where: { $0 == "," || $0 == "\"" || $0 == "\r" || $0 == "\n" }) else {
+        let scalars = field.unicodeScalars
+        guard scalars.contains(where: { $0 == "," || $0 == "\"" || $0 == "\r" || $0 == "\n" }) else {
             return field
         }
-        return "\"" + field.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+        var quoted = String.UnicodeScalarView()
+        quoted.append("\"")
+        for scalar in scalars {
+            if scalar == "\"" { quoted.append(scalar) }
+            quoted.append(scalar)
+        }
+        quoted.append("\"")
+        return String(quoted)
     }
 }

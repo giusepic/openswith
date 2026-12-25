@@ -42,6 +42,15 @@ final class ReleaseFetcherTests: XCTestCase {
         XCTAssertNil(GitHubReleaseFetcher.decode(data))
     }
 
+    /// "View Release" hands this link to the browser, so it has to be a web page.
+    func test_decodeRejectsLinksThatAreNotAbsoluteHTTPS() {
+        for link in ["/giusepic/openswith/releases/tag/v1.0.0", "github.com/releases", "https:///releases",
+                     "http://example.com", "file:///Applications", ""] {
+            let data = json(#"{"tag_name": "v1.0.0", "html_url": "\#(link)"}"#)
+            XCTAssertNil(GitHubReleaseFetcher.decode(data), "accepted \(link.debugDescription)")
+        }
+    }
+
     /// GitHub's 404 body is valid JSON, so the decoder — not just the status
     /// check — has to reject it. This is the exact payload the private repo
     /// returns today.

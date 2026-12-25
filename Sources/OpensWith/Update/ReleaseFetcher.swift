@@ -89,7 +89,10 @@ struct GitHubReleaseFetcher: ReleaseFetching {
               let tag = payload.tagName?.trimmingCharacters(in: .whitespacesAndNewlines),
               !tag.isEmpty,
               let link = payload.htmlURL,
-              let url = URL(string: link)
+              let url = URL(string: link),
+              // A relative link parses too, but the browser can't open it.
+              url.scheme?.lowercased() == "https",
+              url.host?.isEmpty == false
         else { return nil }
 
         return Release(tagName: tag, url: url)
