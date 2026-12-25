@@ -2,7 +2,6 @@ import SwiftUI
 
 struct RootView: View {
     @StateObject var store = AppStore()
-    @EnvironmentObject var updates: UpdateChecker
 
     var body: some View {
         NavigationSplitView {
@@ -10,7 +9,6 @@ struct RootView: View {
                 .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 300)
         } content: {
             VStack(spacing: 0) {
-                UpdateBannerView()
                 LoadingBannerView()
                 HandlersTableView()
             }
@@ -43,9 +41,6 @@ struct RootView: View {
             }
         }
         .task { await store.start() }
-        // Separate from the probe's task so a slow or hung network call can
-        // never delay the table appearing.
-        .task { await updates.checkAutomatically() }
         .frame(minWidth: 900, minHeight: 560)
     }
 }
