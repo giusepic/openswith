@@ -14,8 +14,9 @@ enum LSDumpParser {
 
         for stanza in dump.components(separatedBy: stanzaSeparator) {
             if isStanza("type", stanza) {
-                extensions.formUnion(parseExtensions(stanza))
+                extensions.formUnion(parseDeclaredExtensions(stanza))
             } else if isStanza("claim", stanza) {
+                extensions.formUnion(parseClaimedExtensions(stanza))
                 schemes.formUnion(parseClaimSchemes(stanza))
             }
         }
@@ -30,12 +31,27 @@ enum LSDumpParser {
     /// File extensions live in a `type` stanza's `tags:` line, mixed in with
     /// MIME types, OSTypes and pasteboard names — only the dot-prefixed ones
     /// are extensions.
-    private static func parseExtensions(_ stanza: String) -> [String] {
+    private static func parseDeclaredExtensions(_ stanza: String) -> [String] {
         let tagsRaw = field(named: "tags", in: stanza) ?? ""
         return tagsRaw
             .split(separator: ",")
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { $0.hasPrefix(".") }
+    }
+
+    /// Many apps list the extensions they open without declaring a type for
+    /// them, so those appear only in a `claim` stanza's `bindings:` line.
+    ///
+    /// Some of those bindings are patterns, not extensions anyone would look
+    /// for: a bare `.`, the `.*` wildcard, and Office's temporary and backup
+    /// names such as `.xs_` and `.ht~`.
+    private static func parseClaimedExtensions(_ stanza: String) -> [String] {
+        let bindingsRaw = field(named: "bindings", in: stanza) ?? ""
+        return bindingsRaw
+            .split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { $0.hasPrefix(".") && $0.count > 1 }
+            .filter { !$0.contains("*") && !$0.hasSuffix("~") && !$0.hasSuffix("_") }
     }
 
     private static func parseClaimSchemes(_ stanza: String) -> [String] {

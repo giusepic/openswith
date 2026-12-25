@@ -27,9 +27,10 @@ is not sandboxed and needs no special permissions.
 
 1. `LaunchServicesProbe` runs `lsregister -dump`
    ([0001](decisions/0001-enumerate-with-lsregister.md)).
-2. `LSDumpParser` splits the dump into stanzas. Dot-prefixed `tags` in a `type` stanza are
-   extensions; `bindings` ending in a colon in a `claim` stanza are URL schemes. Indented fields are
-   ignored and duplicates are dropped.
+2. `LSDumpParser` splits the dump into stanzas. Dot-prefixed `tags` in a `type` stanza and
+   dot-prefixed `bindings` in a `claim` stanza are extensions; `bindings` ending in a colon are URL
+   schemes. Wildcards and backup-file patterns in claims (`.*`, `.xs_`, `.ht~`) and indented fields
+   are ignored, and duplicates are dropped.
 3. Each extension is resolved through its canonical content type
    ([0002](decisions/0002-resolve-extensions-by-canonical-type.md)), and each scheme through
    `NSWorkspace` ([0003](decisions/0003-read-schemes-the-way-writes-are-verified.md)).
